@@ -3,6 +3,58 @@ import sys
 
 import uvicorn
 
+_RESET = "\033[0m"
+_CYAN = "\033[96m"
+_GOLD = "\033[93m"
+_GREEN = "\033[92m"
+_RED = "\033[1;91m"
+_MAGENTA = "\033[95m"
+
+_BANNER = r"""
+////////////////////////////////////////////////////////////////////
+//                          _ooOoo_                               //
+//                         o8888888o                              //
+//                         88" . "88                              //
+//                         (| ^_^ |)                              //
+//                         O\  =  /O                              //
+//                      ____/`---'\____                           //
+//                    .'  \\|     |//  `.                         //
+//                   /  \\|||  :  |||//  \                        //
+//                  /  _||||| -:- |||||-  \                       //
+//                  |   | \\\  -  /// |   |                       //
+//                  | \_|  ''\---/''  |   |                       //
+//                  \  .-\__  `-`  ___/-. /                       //
+//                ___`. .'  /--.--\  `. . ___                     //
+//              ."" '<  `.___\_<|>_/___.'  >'"".                  //
+//            | | :  `- \`.;`\ _ /`;.`/ - ` : | |                 //
+//            \  \ `-.   \_ __\ /__ _/   .-` /  /                 //
+//      ========`-.____`-.___\_____/___.-`____.-'========         //
+//                           `=---='                              //
+//      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^        //
+//             佛祖保佑       永不宕机      永无BUG               //
+////////////////////////////////////////////////////////////////////
+""".strip("\n")
+
+
+def _print_banner() -> None:
+    color = sys.stdout.isatty()
+    for line in _BANNER.splitlines():
+        if not color or set(line) <= {"/"}:
+            print(f"{_CYAN}{line}{_RESET}" if color else line)
+            continue
+        if "佛祖保佑" in line:
+            body = _RED
+        elif line.count("^") > 10:
+            body = _MAGENTA
+        elif "========" in line:
+            body = _GREEN
+        else:
+            body = _GOLD
+        if line.startswith("//") and line.endswith("//"):
+            print(f"{_CYAN}//{body}{line[2:-2]}{_RESET}{_CYAN}//{_RESET}")
+        else:
+            print(f"{body}{line}{_RESET}")
+
 
 def parse_cli(argv: list[str], default: str = "dev") -> tuple[str, str, str]:
     args = argv[1:]
@@ -46,6 +98,7 @@ def main() -> None:
     from app.config.setting import settings
 
     if command == "run":
+        _print_banner()
         uvicorn.run(
             "app:create_app",
             factory=True,
