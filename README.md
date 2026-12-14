@@ -21,7 +21,14 @@ python main.py run --env=dev
 - 健康检查：`GET /health`。未启用数据库时只表示进程正常；启用后会查库，库不通是 503
 - 示例：`/api/v1/demo/item`（启用数据库后才有）
 
-开发读 `env/.env.dev`，只监听 `127.0.0.1`，跨域默认关闭。前端不同源时再写 `CORS_ORIGINS`。生产读 `env/.env.prod`（从 `env/.env.prod.example` 复制，该文件不进仓库、不进镜像）。`DATABASE_TYPE` 留空时不连接数据库，服务可以直接启动。启用时改成 `mysql`、`postgres` 或 `sqlite`，安装同名驱动，并填好主机、端口、账号、库名。MySQL 默认 `localhost:3306`，库名 `app`，账号 `root`，库要先建好。启动时 `create_all`。`uv sync --extra mysql`、`uv sync --extra postgres`、`uv sync --extra sqlite`。
+开发读 `env/.env.dev`，只监听 `127.0.0.1`，跨域默认关闭。前端不同源时再写 `CORS_ORIGINS`。生产读 `env/.env.prod`（从 `env/.env.prod.example` 复制，该文件不进仓库、不进镜像）。`DATABASE_TYPE` 留空时不连接数据库，服务可以直接启动。启用时改成 `mysql`、`postgres` 或 `sqlite`，安装同名驱动，并填好主机、端口、账号、库名。MySQL 默认 `localhost:3306`，库名 `app`，账号 `root`，库要先建好。启动时 Alembic 把库同步到最新迁移，SQL 按 `DATABASE_TYPE` 编译。改了模型后：
+
+```bash
+uv run main.py revision --env=dev
+uv run main.py upgrade --env=dev
+```
+
+`uv sync --extra mysql`、`uv sync --extra postgres`、`uv sync --extra sqlite`。
 
 ## 打包
 

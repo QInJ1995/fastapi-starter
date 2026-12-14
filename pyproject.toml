@@ -9,6 +9,7 @@ description = "精简 FastAPI 开发模版"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.14",
     "fastapi>=0.115",
     "pydantic-settings>=2.6",
     "sqlalchemy[asyncio]>=2.0",

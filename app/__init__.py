@@ -10,16 +10,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.routers import api_v1
 from app.config.setting import settings
-from app.core.database import async_engine, create_tables
+from app.core.database import async_engine, sync_schema
 from app.core.dependencies import CommitOnResponse, db_getter
 from app.core.exceptions import handle_exception
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    # shortcut: 启动建表，不改已有列。表结构要演进时再加 Alembic。
     if async_engine is not None:
-        await create_tables()
+        await sync_schema()
     yield
     if async_engine is not None:
         await async_engine.dispose()
