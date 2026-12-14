@@ -1,4 +1,4 @@
-# fastapi-template
+# fastapi-starter
 
 开工骨架：配置、异步 SQLAlchemy、统一响应、业务异常、按域挂路由。新功能复制 `app/modules/demo/item`，再在 `app/api/v1/routers.py` 的 `DOMAIN_CONTROLLERS` 登记。
 
