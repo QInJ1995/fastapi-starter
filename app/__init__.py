@@ -18,9 +18,11 @@ from app.core.exceptions import handle_exception
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # shortcut: 启动建表，不改已有列。表结构要演进时再加 Alembic。
-    await create_tables()
+    if async_engine is not None:
+        await create_tables()
     yield
-    await async_engine.dispose()
+    if async_engine is not None:
+        await async_engine.dispose()
 
 
 def create_app() -> FastAPI:
@@ -34,14 +36,23 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.add_middleware(CommitOnResponse)
-    app.include_router(api_v1, prefix="/api/v1")
+    if async_engine is not None:
+        app.include_router(api_v1, prefix="/api/v1")
 
-    @app.get("/health", tags=["健康检查"])
-    async def health(db: Annotated[AsyncSession, Depends(db_getter)]):
-        try:
-            await db.execute(text("SELECT 1"))
-        except Exception:
-            return JSONResponse({"status": "error"}, status_code=503)
-        return {"status": "ok"}
+    if async_engine is None:
+
+        @app.get("/health", tags=["健康检查"])
+        async def health() -> dict[str, str]:
+            return {"status": "ok"}
+
+    else:
+
+        @app.get("/health", tags=["健康检查"])
+        async def health(db: Annotated[AsyncSession, Depends(db_getter)]):
+            try:
+                await db.execute(text("SELECT 1"))
+            except Exception:
+                return JSONResponse({"status": "error"}, status_code=503)
+            return {"status": "ok"}
 
     return app

@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -19,13 +20,20 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     HOST: str = "0.0.0.0"
     PORT: int = 8000
-    DATABASE_TYPE: Literal["mysql", "postgres", "sqlite"] = "mysql"
+    DATABASE_TYPE: Literal["mysql", "postgres", "sqlite"] | None = None
     DATABASE_HOST: str = "localhost"
     DATABASE_PORT: int = 3306
     DATABASE_USER: str = "root"
     DATABASE_PASSWORD: str = ""
     DATABASE_NAME: str = "app"
     CORS_ORIGINS: str = ""
+
+    @field_validator("DATABASE_TYPE", mode="before")
+    @classmethod
+    def blank_database(cls, value: object) -> object:
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return None
+        return value
 
     @property
     def cors_origins(self) -> list[str]:

@@ -18,10 +18,14 @@ def _engine(url: str):
     return create_async_engine(url, pool_pre_ping=True)
 
 
-async_engine = _engine(settings.ASYNC_DB_URI)
-async_db_session = async_sessionmaker(async_engine, class_=AsyncSession, expire_on_commit=False)
+async_engine = _engine(settings.ASYNC_DB_URI) if settings.DATABASE_TYPE else None
+async_db_session = (
+    async_sessionmaker(async_engine, class_=AsyncSession, expire_on_commit=False) if async_engine is not None else None
+)
 
 
 async def create_tables() -> None:
+    if async_engine is None:
+        return
     async with async_engine.begin() as conn:
         await conn.run_sync(MappedBase.metadata.create_all)

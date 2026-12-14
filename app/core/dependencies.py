@@ -4,11 +4,15 @@ from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.common.enums import RET
 from app.core.database import async_db_session
+from app.core.exceptions import CustomException
 
 
 async def db_getter(request: Request) -> AsyncGenerator[AsyncSession, None]:
     """一个请求一个事务：成功在状态行发出前提交，异常回滚。CRUD 只 flush。"""
+    if async_db_session is None:
+        raise CustomException(msg="未启用数据库", code=RET.ERROR.code)
     async with async_db_session() as session, session.begin():
         request.state.db = session
         yield session
