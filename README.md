@@ -5,7 +5,7 @@
 ## 跑起来
 
 ```bash
-uv sync --extra mysql
+uv sync
 uv run main.py run --env=dev
 ```
 
@@ -13,7 +13,7 @@ uv run main.py run --env=dev
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev,mysql]"
+pip install -e ".[dev]"
 python main.py run --env=dev
 ```
 
@@ -21,7 +21,7 @@ python main.py run --env=dev
 - 健康检查：`GET /health`（会查数据库，库不通是 503）
 - 示例：`/api/v1/demo/item`
 
-开发读 `env/.env.dev`，只监听 `127.0.0.1`，跨域默认关闭。前端不同源时再写 `CORS_ORIGINS`。生产读 `env/.env.prod`（从 `env/.env.prod.example` 复制，该文件不进仓库、不进镜像）。默认 MySQL：`localhost:3306`，库名 `app`，账号 `root`。启动时 `create_all`，库要先建好。`uv sync` 不装数据库驱动。换库时改 `DATABASE_TYPE`，并安装同名驱动：`uv sync --extra mysql`、`uv sync --extra postgres`、`uv sync --extra sqlite`。
+开发读 `env/.env.dev`，只监听 `127.0.0.1`，跨域默认关闭。前端不同源时再写 `CORS_ORIGINS`。生产读 `env/.env.prod`（从 `env/.env.prod.example` 复制，该文件不进仓库、不进镜像）。默认 MySQL：`localhost:3306`，库名 `app`，账号 `root`。启动时 `create_all`，库要先建好。`uv sync` 和 `pip install -e ".[dev]"` 不装任何数据库驱动。启动前按 `DATABASE_TYPE` 安装同名驱动，否则进程会因缺少驱动退出：`uv sync --extra mysql`、`uv sync --extra postgres`、`uv sync --extra sqlite`。
 
 ## 打包
 
@@ -60,7 +60,7 @@ docker run --rm -p 8000:8000 \
   fastapi-template
 ```
 
-`DB` 可选 `mysql`（默认）、`postgres`、`sqlite`。镜像里 `ENVIRONMENT=prod`，入口是 `python main.py run`，不携带 `env/.env.prod`。库地址、密码、跨域来源在 `docker run -e` 里给。
+`DB` 必须是 `mysql`、`postgres` 或 `sqlite`，不传则构建失败，镜像里不会自带数据库驱动。镜像里 `ENVIRONMENT=prod`，入口是 `python main.py run`，不携带 `env/.env.prod`。库地址、密码、跨域来源在 `docker run -e` 里给。
 
 ## 请求约定
 
