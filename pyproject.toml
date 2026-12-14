@@ -9,7 +9,6 @@ description = "精简 FastAPI 开发模版"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "aiomysql>=0.2",
     "fastapi>=0.115",
     "pydantic-settings>=2.6",
     "sqlalchemy[asyncio]>=2.0",
@@ -17,17 +16,16 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+mysql = ["aiomysql>=0.2"]
 postgres = ["asyncpg>=0.30"]
 sqlite = ["aiosqlite>=0.20"]
 dev = [
-    "aiosqlite>=0.20",
     "httpx>=0.27",
     "pytest>=8",
 ]
 
 [dependency-groups]
 dev = [
-    "aiosqlite>=0.20",
     "httpx>=0.27",
     "pytest>=8",
 ]

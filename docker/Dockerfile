@@ -6,11 +6,7 @@ ARG DB=mysql
 WORKDIR /home
 COPY . /home
 
-RUN if [ "$DB" = "mysql" ]; then \
-      pip install --no-cache-dir . ; \
-    else \
-      pip install --no-cache-dir ".[${DB}]" ; \
-    fi
+RUN pip install --no-cache-dir ".[${DB}]"
 
 ENV ENVIRONMENT=prod
 EXPOSE 8000

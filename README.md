@@ -5,7 +5,7 @@
 ## 跑起来
 
 ```bash
-uv sync
+uv sync --extra mysql
 uv run main.py run --env=dev
 ```
 
@@ -13,7 +13,7 @@ uv run main.py run --env=dev
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,mysql]"
 python main.py run --env=dev
 ```
 
@@ -21,7 +21,7 @@ python main.py run --env=dev
 - 健康检查：`GET /health`（会查数据库，库不通是 503）
 - 示例：`/api/v1/demo/item`
 
-开发读 `env/.env.dev`，只监听 `127.0.0.1`，跨域默认关闭。前端不同源时再写 `CORS_ORIGINS`。生产读 `env/.env.prod`（从 `env/.env.prod.example` 复制，该文件不进仓库、不进镜像）。默认 MySQL：`localhost:3306`，库名 `app`，账号 `root`。启动时 `create_all`，库要先建好。换库改对应文件里的 `DATABASE_TYPE`（`mysql`、`postgres`、`sqlite`）以及主机、端口、账号、库名。PostgreSQL：`uv sync --extra postgres`。SQLite：`uv sync --extra sqlite`。
+开发读 `env/.env.dev`，只监听 `127.0.0.1`，跨域默认关闭。前端不同源时再写 `CORS_ORIGINS`。生产读 `env/.env.prod`（从 `env/.env.prod.example` 复制，该文件不进仓库、不进镜像）。默认 MySQL：`localhost:3306`，库名 `app`，账号 `root`。启动时 `create_all`，库要先建好。`uv sync` 不装数据库驱动。换库时改 `DATABASE_TYPE`，并安装同名驱动：`uv sync --extra mysql`、`uv sync --extra postgres`、`uv sync --extra sqlite`。
 
 ## 打包
 
@@ -72,5 +72,6 @@ docker run --rm -p 8000:8000 \
 ## 测试
 
 ```bash
+uv sync --extra sqlite
 uv run pytest
 ```
