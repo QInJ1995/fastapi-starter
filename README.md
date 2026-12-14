@@ -5,7 +5,6 @@
 ## 跑起来
 
 ```bash
-cp .env.example .env
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 python main.py
@@ -17,7 +16,7 @@ python main.py
 - 健康检查：`GET /health`
 - 示例：`/api/v1/demo/item`
 
-默认 SQLite 文件 `data/app.db`，启动时 `create_all`。换 PostgreSQL 只改 `DATABASE_URL`，并自行安装 `asyncpg`。
+配置在 `env/.env.dev` 这一份里。默认 MySQL：`localhost:3306`，库名 `app`，账号 `root`，密码为空。启动时 `create_all`，库要先建好。换库改这份文件里的 `DATABASE_TYPE`（`mysql`、`postgres`、`sqlite`）以及主机、端口、账号、库名。PostgreSQL 装 `pip install -e ".[postgres]"`，SQLite 装 `pip install -e ".[sqlite]"`。
 
 ## 请求约定
 

@@ -18,7 +18,7 @@ def _engine(url: str):
     return create_async_engine(url, pool_pre_ping=True)
 
 
-async_engine = _engine(settings.DATABASE_URL)
+async_engine = _engine(settings.ASYNC_DB_URI)
 async_db_session = async_sessionmaker(async_engine, class_=AsyncSession, expire_on_commit=False)
 
 
