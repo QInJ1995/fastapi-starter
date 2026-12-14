@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.config.setting import settings
 from app.core.base_model import MappedBase, UTCDateTime
-from app.core.database import import_models
+from app.core.database import import_models, include_migration_name
 
 
 def _render_item(type_, obj, autogen_context):
@@ -26,13 +26,6 @@ alembic_config = context.config
 alembic_config.set_main_option("sqlalchemy.url", settings.ASYNC_DB_URI.replace("%", "%%"))
 
 
-def _include_name(name, type_, parent_names) -> bool:
-    if type_ == "table":
-        qualified = parent_names.get("schema_qualified_table_name") or name
-        return qualified.split(".")[-1] in target_metadata.tables
-    return True
-
-
 def _skip_empty(_context, _revision, directives) -> None:
     if not directives or not getattr(directives[0], "upgrade_ops_list", None):
         return
@@ -42,19 +35,24 @@ def _skip_empty(_context, _revision, directives) -> None:
 
 def _configure(connection) -> None:
     # 同一份迁移按当前库的方言编译。sqlite 的 ALTER 不完整，一律走 batch。
-    if connection.dialect.name == "mysql":
+    mysql = connection.dialect.name == "mysql"
+    if mysql:
         connection.execute(text("SET FOREIGN_KEY_CHECKS=0"))
-    context.configure(
-        connection=connection,
-        target_metadata=target_metadata,
-        render_as_batch=True,
-        render_item=_render_item,
-        transaction_per_migration=True,
-        include_name=_include_name,
-        process_revision_directives=_skip_empty,
-    )
-    with context.begin_transaction():
-        context.run_migrations()
+    try:
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            render_as_batch=True,
+            render_item=_render_item,
+            transaction_per_migration=True,
+            include_name=include_migration_name,
+            process_revision_directives=_skip_empty,
+        )
+        with context.begin_transaction():
+            context.run_migrations()
+    finally:
+        if mysql:
+            connection.execute(text("SET FOREIGN_KEY_CHECKS=1"))
 
 
 def run_migrations_offline() -> None:

@@ -1,17 +1,15 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Annotated
 
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.routers import api_v1
 from app.config.setting import settings
 from app.core.database import async_engine, sync_schema
-from app.core.dependencies import CommitOnResponse, db_getter
+from app.core.dependencies import CommitOnResponse
 from app.core.exceptions import handle_exception
 
 
@@ -47,9 +45,10 @@ def create_app() -> FastAPI:
     else:
 
         @app.get("/health", tags=["健康检查"])
-        async def health(db: Annotated[AsyncSession, Depends(db_getter)]):
+        async def health():
             try:
-                await db.execute(text("SELECT 1"))
+                async with async_engine.connect() as conn:
+                    await conn.execute(text("SELECT 1"))
             except Exception:
                 return JSONResponse({"status": "error"}, status_code=503)
             return {"status": "ok"}

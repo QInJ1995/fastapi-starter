@@ -35,6 +35,14 @@ def import_models() -> None:
         importlib.import_module(module)
 
 
+def include_migration_name(name: str | None, type_: str, parent_names: dict) -> bool:
+    """对比迁移时只跳过 Alembic 自己的版本表，模型里删掉的表要生成 DROP。"""
+    if type_ == "table":
+        qualified = parent_names.get("schema_qualified_table_name") or name or ""
+        return qualified.split(".")[-1] != "alembic_version"
+    return True
+
+
 def alembic_config() -> Config:
     root = Path(__file__).resolve().parents[2]
     cfg = Config(str(root / "alembic.ini"))
@@ -44,28 +52,31 @@ def alembic_config() -> Config:
 
 
 async def sync_schema() -> None:
-    """把库同步到最新迁移。create_all 建过、还没有版本表的库只标记 head，避免重复建表。"""
+    """把库同步到最新迁移。已有业务表但没有版本表时拒绝执行，避免把缺列的库标成最新。"""
     if async_engine is None:
         return
     import_models()
     cfg = alembic_config()
 
-    def needs_stamp(connection) -> bool:
+    def refuse_unversioned(connection) -> None:
         insp = inspect(connection)
-        has_version = insp.has_table("alembic_version")
-        has_model_table = any(insp.has_table(name) for name in MappedBase.metadata.tables)
-        return has_model_table and not has_version
+        if insp.has_table("alembic_version"):
+            return
+        existing = sorted(name for name in MappedBase.metadata.tables if insp.has_table(name))
+        if existing:
+            raise RuntimeError(
+                "库里已有表但没有 alembic_version，已停止同步。"
+                "核对表结构后手动执行 alembic stamp <revision>，再启动。"
+                f" 已有表: {', '.join(existing)}"
+            )
 
     async with async_engine.connect() as connection:
-        stamp_only = await connection.run_sync(needs_stamp)
+        await connection.run_sync(refuse_unversioned)
         await connection.rollback()
 
     def migrate(connection) -> None:
         # 探表会先打开事务。同一条连接上再 begin 会失败，所以换一次连接交给 Alembic。
         cfg.attributes["connection"] = connection
-        if stamp_only:
-            command.stamp(cfg, "head")
-            return
         command.upgrade(cfg, "head")
 
     async with async_engine.connect() as connection:

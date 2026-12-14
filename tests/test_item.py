@@ -33,11 +33,17 @@ def test_health():
 
 
 def test_health_when_database_is_down(monkeypatch):
-    async def down(*args, **kwargs):
-        raise RuntimeError("db down")
+    from app.core.database import async_engine
 
-    monkeypatch.setattr("sqlalchemy.ext.asyncio.AsyncSession.execute", down)
+    class Down:
+        def connect(self):
+            raise RuntimeError("db down")
+
+        async def dispose(self):
+            await async_engine.dispose()
+
     with TestClient(create_app(), raise_server_exceptions=False) as client:
+        monkeypatch.setattr("app.async_engine", Down())
         response = client.get("/health")
         assert response.status_code == 503
         assert response.json()["status"] == "error"

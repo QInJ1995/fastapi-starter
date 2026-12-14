@@ -61,13 +61,14 @@ uv run main.py run --env=prod
 ```bash
 docker build --build-arg DB=mysql -f docker/Dockerfile -t fastapi-template .
 docker run --rm -p 8000:8000 \
+  -e DATABASE_TYPE=mysql \
   -e DATABASE_HOST=host.docker.internal \
   -e DATABASE_PASSWORD=secret \
   -e CORS_ORIGINS=https://your-frontend.example \
   fastapi-template
 ```
 
-`DB` 必须是 `mysql`、`postgres` 或 `sqlite`，不传则构建失败，镜像里不会自带数据库驱动。镜像里 `ENVIRONMENT=prod`，入口是 `python main.py run`，不携带 `env/.env.prod`。库地址、密码、跨域来源在 `docker run -e` 里给。
+`DB` 必须是 `mysql`、`postgres` 或 `sqlite`，不传则构建失败，镜像里不会自带数据库驱动。镜像里 `ENVIRONMENT=prod`，入口是 `python main.py run`，不携带 `env/.env.prod`。库类型、地址、密码、跨域来源在 `docker run -e` 里给。
 
 ## 请求约定
 
