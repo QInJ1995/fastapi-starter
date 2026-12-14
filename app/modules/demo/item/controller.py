@@ -20,7 +20,7 @@ async def create_item(data: ItemCreate, db: Annotated[AsyncSession, Depends(db_g
 @ItemRouter.get("/list", summary="分页查询", response_model=ResponseSchema[PageResult[ItemOut]])
 async def list_items(
     db: Annotated[AsyncSession, Depends(db_getter)],
-    page_no: Annotated[int, Query(ge=1)] = 1,
+    page_no: Annotated[int, Query(ge=1, le=10_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 10,
 ):
     return SuccessResponse(data=await ItemService(db).page(page_no, page_size))

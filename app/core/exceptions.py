@@ -34,9 +34,9 @@ def handle_exception(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request: Request, exc: RequestValidationError):
         errors = exc.errors()
-        msg = errors[0].get("msg", "请求参数验证失败") if errors else "请求参数验证失败"
-        logger.warning("%s %s %s", request.method, request.url.path, msg)
-        return ErrorResponse(msg=str(msg), status_code=422, data=errors)
+        detail = errors[0].get("msg", "") if errors else ""
+        logger.warning("%s %s %s", request.method, request.url.path, detail)
+        return ErrorResponse(msg="请求参数验证失败", status_code=422, data=errors)
 
     @app.exception_handler(HTTPException)
     async def http_exception_handler(request: Request, exc: HTTPException):

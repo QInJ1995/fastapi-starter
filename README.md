@@ -18,10 +18,10 @@ python main.py run --env=dev
 ```
 
 - 文档：http://127.0.0.1:8000/docs
-- 健康检查：`GET /health`
+- 健康检查：`GET /health`（会查数据库，库不通是 503）
 - 示例：`/api/v1/demo/item`
 
-开发读 `env/.env.dev`，生产读 `env/.env.prod`。默认 MySQL：`localhost:3306`，库名 `app`，账号 `root`。启动时 `create_all`，库要先建好。换库改对应文件里的 `DATABASE_TYPE`（`mysql`、`postgres`、`sqlite`）以及主机、端口、账号、库名。PostgreSQL：`uv sync --extra postgres`。SQLite：`uv sync --extra sqlite`。
+开发读 `env/.env.dev`，只监听 `127.0.0.1`，跨域默认关闭。前端不同源时再写 `CORS_ORIGINS`。生产读 `env/.env.prod`（从 `env/.env.prod.example` 复制，该文件不进仓库、不进镜像）。默认 MySQL：`localhost:3306`，库名 `app`，账号 `root`。启动时 `create_all`，库要先建好。换库改对应文件里的 `DATABASE_TYPE`（`mysql`、`postgres`、`sqlite`）以及主机、端口、账号、库名。PostgreSQL：`uv sync --extra postgres`。SQLite：`uv sync --extra sqlite`。
 
 ## 打包
 
@@ -43,24 +43,29 @@ python -m build
 wheel 不含 `env/` 和 `main.py`。在这份代码目录里用生产配置启动：
 
 ```bash
+cp env/.env.prod.example env/.env.prod
 uv run main.py run --env=prod
 ```
 
-或 `python main.py run --env=prod`。
+或 `python main.py run --env=prod`。库密码用环境变量 `DATABASE_PASSWORD`，不要写进会提交的文件。
 
 打成镜像（Dockerfile 在 `docker/`）：
 
 ```bash
 docker build --build-arg DB=mysql -f docker/Dockerfile -t fastapi-template .
-docker run --rm -p 8000:8000 fastapi-template
+docker run --rm -p 8000:8000 \
+  -e DATABASE_HOST=host.docker.internal \
+  -e DATABASE_PASSWORD=secret \
+  -e CORS_ORIGINS=https://your-frontend.example \
+  fastapi-template
 ```
 
-`DB` 可选 `mysql`（默认）、`postgres`、`sqlite`。镜像里 `ENVIRONMENT=prod`，入口是 `python main.py run`，读 `env/.env.prod`。上线前填好生产库密码和 `CORS_ORIGINS`。
+`DB` 可选 `mysql`（默认）、`postgres`、`sqlite`。镜像里 `ENVIRONMENT=prod`，入口是 `python main.py run`，不携带 `env/.env.prod`。库地址、密码、跨域来源在 `docker run -e` 里给。
 
 ## 请求约定
 
 - 控制器只做参数和 `SuccessResponse`，业务在 service，SQL 在 crud。
-- 一个请求一个事务（`db_getter`），crud 只 `flush`。
+- 一个请求一个事务（`db_getter`）。成功时在响应状态行发出前提交，crud 只 `flush`。
 - 删除是软删除（`is_deleted`）。
 - 错误用 `raise CustomException(msg=..., code=RET.NOT_FOUND.code)`，不要在业务里手写 HTTP 响应。
 

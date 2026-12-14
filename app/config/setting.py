@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     )
 
     APP_NAME: str = "fastapi-template"
-    DEBUG: bool = True
+    DEBUG: bool = False
     HOST: str = "0.0.0.0"
     PORT: int = 8000
     DATABASE_TYPE: Literal["mysql", "postgres", "sqlite"] = "mysql"
@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     DATABASE_USER: str = "root"
     DATABASE_PASSWORD: str = ""
     DATABASE_NAME: str = "app"
-    CORS_ORIGINS: str = "*"
+    CORS_ORIGINS: str = ""
 
     @property
     def cors_origins(self) -> list[str]:
